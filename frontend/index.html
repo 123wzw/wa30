@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>网络策略沙箱</title>
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <div id="app">
+    <header class="header">
+      <h1>🌐 网络策略沙箱</h1>
+      <div class="stats-bar">
+        <div class="stat-item">
+          <span class="stat-label">总包数:</span>
+          <span id="stat-total" class="stat-value">0</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">允许:</span>
+          <span id="stat-allowed" class="stat-value allowed">0</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">拒绝:</span>
+          <span id="stat-denied" class="stat-value denied">0</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">总字节:</span>
+          <span id="stat-bytes" class="stat-value">0</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <aside class="sidebar">
+        <div class="panel">
+          <h3>节点操作</h3>
+          <div class="panel-body">
+            <button id="btn-add-vm" class="btn">+ 添加虚拟机</button>
+            <button id="btn-add-router" class="btn">+ 添加路由器</button>
+            <button id="btn-add-fw" class="btn">+ 添加防火墙</button>
+            <button id="btn-delete-node" class="btn btn-danger">删除选中节点</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>策略配置</h3>
+          <div class="panel-body">
+            <div class="form-group">
+              <label>源节点</label>
+              <select id="policy-source"></select>
+            </div>
+            <div class="form-group">
+              <label>目标节点</label>
+              <select id="policy-dest"></select>
+            </div>
+            <div class="form-group">
+              <label>协议</label>
+              <select id="policy-protocol">
+                <option value="any">ANY</option>
+                <option value="tcp">TCP</option>
+                <option value="udp">UDP</option>
+                <option value="icmp">ICMP</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>目标端口</label>
+              <input type="number" id="policy-port" placeholder="可选，如 80">
+            </div>
+            <div class="form-group">
+              <label>动作</label>
+              <select id="policy-action">
+                <option value="allow">允许</option>
+                <option value="deny">拒绝</option>
+              </select>
+            </div>
+            <button id="btn-add-policy" class="btn btn-primary">添加策略</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>策略列表</h3>
+          <div class="panel-body">
+            <div id="policy-list" class="policy-list"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>控制面板</h3>
+          <div class="panel-body">
+            <button id="btn-apply" class="btn btn-success">🚀 应用策略</button>
+            <button id="btn-reset" class="btn btn-danger">重置统计</button>
+            <button id="btn-export" class="btn">导出规则集</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>eBPF 状态</h3>
+          <div class="panel-body" id="ebpf-status">
+            <div class="status-info">加载中...</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>⚔️ 攻击模拟</h3>
+          <div class="panel-body">
+            <div class="form-group">
+              <label>攻击类型</label>
+              <select id="attack-type">
+                <option value="HttpDDoS">HTTP DDoS</option>
+                <option value="PortScan">端口扫描</option>
+                <option value="SynFlood">SYN Flood</option>
+                <option value="UdpFlood">UDP Flood</option>
+                <option value="IcmpFlood">ICMP Flood</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>源节点</label>
+              <select id="attack-source"></select>
+            </div>
+            <div class="form-group">
+              <label>目标节点</label>
+              <select id="attack-target"></select>
+            </div>
+            <div class="form-group">
+              <label>目标端口</label>
+              <input type="number" id="attack-port" placeholder="可选" min="1" max="65535">
+            </div>
+            <div class="form-group">
+              <label>端口范围 (端口扫描)</label>
+              <div style="display: flex; gap: 8px;">
+                <input type="number" id="attack-port-start" placeholder="起始" min="1" max="65535" style="flex: 1;">
+                <input type="number" id="attack-port-end" placeholder="结束" min="1" max="65535" style="flex: 1;">
+              </div>
+            </div>
+            <div class="form-group">
+              <label>每秒包数</label>
+              <input type="number" id="attack-pps" value="100" min="1" max="10000">
+            </div>
+            <div class="form-group">
+              <label>持续时间 (秒)</label>
+              <input type="number" id="attack-duration" value="30" min="1" max="3600">
+            </div>
+            <div class="attack-buttons">
+              <button id="btn-start-attack" class="btn btn-danger">🚀 开始攻击</button>
+              <button id="btn-stop-attack" class="btn" disabled>🛑 停止攻击</button>
+            </div>
+            <div id="attack-stats" class="attack-stats">
+              <div class="attack-stat-item">
+                <span>已发送:</span>
+                <strong id="attack-sent">0</strong>
+              </div>
+              <div class="attack-stat-item">
+                <span>已拦截:</span>
+                <strong id="attack-blocked" style="color: #ef4444;">0</strong>
+              </div>
+              <div class="attack-stat-item">
+                <span>已允许:</span>
+                <strong id="attack-allowed" style="color: #10b981;">0</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <div class="canvas-container">
+        <canvas id="graph-canvas"></canvas>
+        <div class="legend">
+          <div class="legend-item"><span class="legend-color vm"></span> 虚拟机</div>
+          <div class="legend-item"><span class="legend-color router"></span> 路由器</div>
+          <div class="legend-item"><span class="legend-color fw"></span> 防火墙</div>
+          <div class="legend-item"><span class="legend-color lb"></span> 负载均衡</div>
+          <div class="legend-item"><span class="legend-color allow"></span> 允许路径</div>
+          <div class="legend-item"><span class="legend-color deny"></span> 拒绝路径</div>
+        </div>
+        <div id="connection-status" class="connection-status">
+          <span class="status-dot"></span>
+          <span id="status-text">未连接</span>
+        </div>
+      </div>
+    </main>
+
+    <div class="bottom-panels">
+      <div id="event-log" class="event-log">
+        <div class="event-log-header">
+          <h3>事件日志</h3>
+          <button id="btn-clear-log" class="btn btn-small">清空</button>
+        </div>
+        <div id="event-log-content" class="event-log-content"></div>
+      </div>
+
+      <div id="audit-log" class="audit-log">
+        <div class="event-log-header">
+          <h3>审计日志</h3>
+          <button id="btn-refresh-audit" class="btn btn-small">刷新</button>
+        </div>
+        <div id="audit-log-content" class="audit-log-content"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

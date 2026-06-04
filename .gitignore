@@ -1,0 +1,11 @@
+/target
+**/*.rs.bk
+*.swp
+node_modules
+frontend/dist
+.vscode
+.idea
+*.log
+.bpf
+*.o
+*.so
